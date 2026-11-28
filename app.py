@@ -256,69 +256,98 @@ def extract_resume_text(path: Path) -> str:
     return text
 
 
+
 def openrouter_chat_completion(messages: list[dict], temperature: float) -> str:
     if not OPENROUTER_API_KEY.strip():
         raise HTTPException(
             status_code=503,
-            detail="AI is not configured. Set OPENROUTER_API_KEY in .env beside app.py and restart FastAPI.",
+            detail="AI is not configured. Check OPENROUTER_API_KEY."
         )
-    payload = json.dumps(
-        {
-            "model": OPENROUTER_MODEL,
-            "temperature": temperature,
-            "messages": messages,
-        }
-    ).encode("utf-8")
+
+    payload = json.dumps({
+        "model": OPENROUTER_MODEL,
+        "temperature": temperature,
+        "max_tokens": 6000,
+        "messages": messages
+    }).encode("utf-8")
+
     request = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions",
         data=payload,
         headers={
             "Authorization": "Bearer " + OPENROUTER_API_KEY,
-            "Content-Type": "application/json",
+            "Content-Type": "application/json"
         },
-        method="POST",
+        method="POST"
     )
+
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=90) as response:
             result = json.loads(response.read().decode("utf-8"))
-        content = result["choices"][0]["message"]["content"]
-    except urllib.error.HTTPError as exc:
-        provider_code = None
-        try:
-            provider_error = json.loads(exc.read().decode("utf-8")).get("error", {})
-            if isinstance(provider_error, dict):
-                provider_code = provider_error.get("code") or provider_error.get("type")
-        except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
-            pass
-        finally:
-            exc.close()
-        logger.error(
-            "OpenRouter request failed with HTTP status %s and provider code %s",
-            exc.code,
-            provider_code or "unavailable",
+
+        choices = result.get("choices", [])
+
+        if not choices:
+            logger.error("OpenRouter returned no choices. Model: %s",
+                         result.get("model", "unknown"))
+            raise HTTPException(
+                status_code=502,
+                detail="OpenRouter returned no AI choices."
+            )
+
+        choice = choices[0]
+        message = choice.get("message") or {}
+        content = message.get("content")
+
+        if isinstance(content, list):
+            content = "".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict)
+            )
+
+        if not isinstance(content, str) or not content.strip():
+            logger.error(
+                "Empty OpenRouter output. Model=%s Provider=%s Finish=%s MessageKeys=%s",
+                result.get("model"),
+                result.get("provider"),
+                choice.get("finish_reason"),
+                list(message.keys())
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="AI returned no text. Check Render logs for model details."
+            )
+
+        logger.info(
+            "OpenRouter success. Model=%s Provider=%s",
+            result.get("model"),
+            result.get("provider")
         )
-        if exc.code in (401, 403):
-            detail = "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in .env."
-        elif exc.code == 402:
-            detail = "OpenRouter reports insufficient credits or account limits."
-        elif exc.code == 429:
-            detail = "OpenRouter rate limit reached. Wait and retry, or check the account's usage limits."
-        elif exc.code == 404:
-            detail = "The OpenRouter free model is currently unavailable. Try again later."
-        elif exc.code >= 500:
-            detail = "OpenRouter is temporarily unavailable. Try again later."
-        else:
-            detail = "OpenRouter request failed (HTTP " + str(exc.code) + ")."
-        raise HTTPException(status_code=502, detail=detail) from exc
+
+        return content.strip()
+
+    except urllib.error.HTTPError as exc:
+        logger.error("OpenRouter HTTP error: %s", exc.code)
+        raise HTTPException(
+            status_code=502,
+            detail="OpenRouter request failed with HTTP " + str(exc.code)
+        ) from exc
+
     except (urllib.error.URLError, TimeoutError) as exc:
-        logger.error("OpenRouter could not be reached")
-        raise HTTPException(status_code=502, detail="OpenRouter could not be reached.") from exc
-    except (KeyError, IndexError, TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        logger.error("OpenRouter returned an invalid response")
-        raise HTTPException(status_code=502, detail="OpenRouter returned an invalid response.") from exc
-    if not isinstance(content, str) or not content.strip():
-        raise HTTPException(status_code=502, detail="OpenRouter returned an empty response.")
-    return content.strip()
+        logger.error("OpenRouter connection failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="OpenRouter could not be reached."
+        ) from exc
+
+    except (KeyError, IndexError, TypeError, UnicodeDecodeError,
+            json.JSONDecodeError) as exc:
+        logger.exception("Invalid OpenRouter response")
+        raise HTTPException(
+            status_code=502,
+            detail="OpenRouter returned an invalid response."
+        ) from exc
 
 
 def request_ai_update(prompt: str, source_text: str) -> dict:
