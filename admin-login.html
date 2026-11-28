@@ -36,9 +36,9 @@ document.getElementById("loginForm").addEventListener("submit", function(event){
   const button = event.currentTarget.querySelector("button");
   button.disabled = true;
   error.textContent = "";
-  fetch("/api/admin/login", {
+ fetch("https://YOUR-RENDER-URL.onrender.com/api/admin/login", {
     method: "POST",
-    credentials: "same-origin",
+    credentials: "include",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
       username: document.getElementById("username").value.trim(),
