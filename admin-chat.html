@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Chat | Kali Eswaran</title>
+<style>
+:root{--accent:#ff5a1f;--bg:#0b0b0d;--panel:#141417;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,#ff5a1f1b,transparent 35%),var(--bg);color:#fff;font-family:system-ui,sans-serif}
+header{height:70px;padding:0 clamp(18px,5vw,60px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;background:#08080bdc;position:sticky;top:0;backdrop-filter:blur(16px)}
+.brand{font-weight:900;letter-spacing:.12em}.brand span{color:var(--accent)}.logout{color:#fff;text-decoration:none;border:1px solid #ffffff35;border-radius:99px;padding:9px 15px;font-size:12px}
+main{width:min(900px,calc(100% - 32px));margin:42px auto}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.2em;font-weight:800}h1{font-size:clamp(28px,5vw,42px);margin:8px 0}.intro{color:var(--muted);font-size:14px;margin-bottom:25px}
+.chat{border:1px solid #ffffff20;border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:0 25px 70px #0007}.chat-head{padding:17px 20px;border-bottom:1px solid #ffffff17;display:flex;align-items:center;gap:12px}.dot{width:9px;height:9px;border-radius:50%;background:#39d98a;box-shadow:0 0 12px #39d98a}.chat-head strong{font-size:14px}.chat-head small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.clear-chat{margin-left:auto;padding:8px 13px;border:1px solid #ffffff35;border-radius:999px;background:transparent;color:#ddd;font:inherit;font-size:12px;cursor:pointer}.clear-chat:hover{border-color:var(--accent);color:white}.clear-chat:disabled{opacity:.5;cursor:wait}
+.messages{height:min(52vh,480px);min-height:260px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}.empty{margin:auto;text-align:center;color:#888;font-size:13px;line-height:1.7}.bubble{max-width:min(80%,560px);padding:12px 15px;border-radius:15px;background:#25252b;align-self:flex-start;overflow-wrap:anywhere}.bubble.admin{align-self:flex-end;background:#702b20}.bubble time{display:block;color:#ffffff80;font-size:10px;margin-top:6px}
+.bubble.assistant{align-self:flex-start;background:#25252b}.bubble.loading{color:#aaa;font-style:italic}.bubble.error{border:1px solid #ff858566;color:#ffaaa0}
+.composer{display:flex;gap:10px;padding:15px;border-top:1px solid #ffffff17}.composer input{flex:1;min-width:0;background:#09090b;border:1px solid #ffffff24;border-radius:12px;padding:13px;color:white;font:inherit;outline:none}.composer input:focus{border-color:var(--accent)}.composer button{border:0;border-radius:12px;padding:0 22px;background:var(--accent);color:white;font-weight:800;cursor:pointer}
+.hint{font-size:11px;color:#888;margin-top:13px;line-height:1.6}
+.resume-editor{margin-top:30px;padding:22px;border:1px solid #ffffff20;border-radius:20px;background:var(--panel);box-shadow:0 25px 70px #0007}
+.resume-editor h2{font-size:22px;margin:0 0 8px}.resume-editor p{color:var(--muted);font-size:13px;line-height:1.6}
+.resume-editor label{display:block;margin:18px 0 7px;font-size:12px;color:#ddd}
+.resume-editor textarea{display:block;width:100%;min-height:120px;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#09090b;color:white;font:inherit;line-height:1.55;resize:vertical;outline:none}
+.resume-editor textarea:focus{border-color:var(--accent)}.resume-editor textarea[readonly]{color:#ddd}
+.editor-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.editor-actions button,.editor-generate{border:1px solid #ffffff30;border-radius:10px;padding:10px 15px;background:#25252b;color:white;font-weight:750;cursor:pointer}
+.editor-actions .publish,.editor-generate{background:var(--accent);border-color:var(--accent)}
+.editor-actions .cancel{color:#ffb4a1}
+.editor-actions button:disabled,.editor-generate:disabled{opacity:.55;cursor:wait}
+.editor-status{min-height:20px;margin-top:13px!important;color:#ddd!important}.editor-status.error{color:#ff8585!important}
+.clarification{margin-top:12px;padding:12px;border:1px solid #ffb34d55;border-radius:10px;color:#ffd69b;font-size:12px;line-height:1.55;white-space:pre-wrap}
+.versions{margin:20px 0 0;padding:16px 0 0;border-top:1px solid #ffffff17}.versions h3{margin:0 0 8px;font-size:14px}.versions ul{margin:0;padding-left:19px;color:#bbb;font-size:12px;line-height:1.9}.versions a{color:#ff9a76}
+@media(max-width:520px){.composer{padding:10px}.composer button{padding:0 15px}.messages{height:55vh}}
+</style>
+</head>
+<body>
+<header><div class="brand">KALI<span>.</span></div><a class="logout" href="#" id="logout">Log out ↗</a></header>
+<main>
+  <div class="eyebrow">PRIVATE ADMIN AREA</div>
+  <h1>Chat</h1>
+  <p class="intro">A simple local chat panel for this browser.</p>
+  <section class="chat">
+    <div class="chat-head"><span class="dot"></span><div><strong>Admin conversation</strong><small>Messages saved in this browser</small></div><button class="clear-chat" id="clearChat" type="button">Clear</button></div>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <form class="composer" id="chatForm"><input id="messageInput" maxlength="4000" placeholder="Type a message..." autocomplete="off" required><button type="submit">Send</button></form>
+  </section>
+  <p class="hint">Conversation history is saved in this browser. AI replies are generated securely by the server.</p>
+  <section class="resume-editor" aria-labelledby="resumeEditorTitle">
+    <h2 id="resumeEditorTitle">AI Resume Editor</h2>
+    <p>Describe a change using only facts you can verify. Review and confirm the complete resume before it becomes public.</p>
+    <form id="resumePromptForm">
+      <label for="resumePrompt">Instructions for the AI</label>
+      <textarea id="resumePrompt" maxlength="5000" placeholder="Example: Improve my professional summary using only the information already in my resume." required></textarea>
+      <button class="editor-generate" type="submit">Generate Resume</button>
+    </form>
+    <div id="resumePreviewPanel" hidden>
+      <label for="resumePreview">Preview (editable)</label>
+      <div id="resumeClarification" class="clarification" hidden></div>
+      <textarea id="resumePreview" maxlength="50000" readonly aria-label="Generated resume preview"></textarea>
+      <div class="editor-actions">
+        <button id="editResume" type="button">Edit</button>
+        <button id="regenerateResume" type="button">Regenerate</button>
+        <button id="cancelResume" class="cancel" type="button">Cancel</button>
+        <button id="publishResume" class="publish" type="button">Confirm &amp; Publish</button>
+      </div>
+    </div>
+    <p id="resumeEditorStatus" class="editor-status" role="status" aria-live="polite"></p>
+    <div class="versions">
+      <h3>Published resume history</h3>
+      <ul id="resumeVersions"><li>Loading versions…</li></ul>
+    </div>
+  </section>
+</main>
+<script>
+const KEY="kaliPortfolioLocalChat";
+const messagesEl=document.getElementById("messages");
+const clearChatButton=document.getElementById("clearChat");
+const promptForm=document.getElementById("resumePromptForm");
+const promptInput=document.getElementById("resumePrompt");
+const previewPanel=document.getElementById("resumePreviewPanel");
+const previewInput=document.getElementById("resumePreview");
+const editorStatus=document.getElementById("resumeEditorStatus");
+const editorButtons=Array.from(document.querySelectorAll(".editor-actions button"));
+let currentDraftId=null;
+function api(path, options){
+  return fetch(path,Object.assign({credentials:"same-origin"},options||{})).then(async response=>{
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.detail||"The request could not be completed.");
+    return result;
+  });
+}
+function setEditorStatus(message,isError){
+  editorStatus.textContent=message;
+  editorStatus.classList.toggle("error",Boolean(isError));
+}
+function setEditorBusy(busy){
+  document.querySelector(".editor-generate").disabled=busy;
+  editorButtons.forEach(button=>button.disabled=busy);
+}
+function loadMessages(){
+  const messages=JSON.parse(localStorage.getItem(KEY)||"[]");
+  messagesEl.innerHTML="";
+  if(!messages.length){messagesEl.innerHTML='<div class="empty">No messages yet.<br>Start by sending a message below.</div>';return;}
+  messages.forEach(item=>{
+    const bubble=document.createElement("div");
+    bubble.className="bubble "+(item.role==="assistant"?"assistant":"admin");
+    const body=document.createElement("div");body.textContent=item.text;
+    const time=document.createElement("time");time.textContent=item.time;
+    bubble.append(body,time);messagesEl.appendChild(bubble);
+  });
+  messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+clearChatButton.addEventListener("click",()=>{
+  localStorage.removeItem(KEY);
+  loadMessages();
+});
+document.getElementById("chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const input=document.getElementById("messageInput");
+  const button=form.querySelector("button");
+  const text=input.value.trim();
+  if(!text)return;
+  const items=JSON.parse(localStorage.getItem(KEY)||"[]");
+  const userMessage={role:"user",text,time:new Date().toLocaleString()};
+  items.push(userMessage);
+  localStorage.setItem(KEY,JSON.stringify(items));
+  input.value="";
+  input.disabled=true;
+  button.disabled=true;
+  clearChatButton.disabled=true;
+  button.textContent="Sending…";
+  loadMessages();
+  const loading=document.createElement("div");
+  loading.className="bubble assistant loading";
+  loading.setAttribute("role","status");
+  loading.textContent="Thinking…";
+  messagesEl.appendChild(loading);
+  messagesEl.scrollTop=messagesEl.scrollHeight;
+  try{
+    const messages=items.slice(-19).map(item=>({
+      role:item.role==="assistant"?"assistant":"user",
+      content:String(item.text||"").slice(0,4000)
+    }));
+    const result=await api("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages})
+    });
+    if(typeof result.reply!=="string"||!result.reply.trim())throw new Error("The AI returned an empty reply.");
+    items.push({role:"assistant",text:result.reply,time:new Date().toLocaleString()});
+    localStorage.setItem(KEY,JSON.stringify(items));
+    loadMessages();
+  }catch(error){
+    loading.remove();
+    const failure=document.createElement("div");
+    failure.className="bubble assistant error";
+    failure.setAttribute("role","alert");
+    failure.textContent="Could not get an AI reply: "+(error.message||"The server could not be reached.");
+    messagesEl.appendChild(failure);
+    input.value=text;
+    messagesEl.scrollTop=messagesEl.scrollHeight;
+  }finally{
+    input.disabled=false;
+    button.disabled=false;
+    clearChatButton.disabled=false;
+    button.textContent="Send";
+    input.focus();
+  }
+});
+function renderVersions(){
+  const list=document.getElementById("resumeVersions");
+  return api("/api/resume/versions").then(result=>{
+    list.replaceChildren();
+    result.versions.forEach(version=>{
+      const item=document.createElement("li");
+      const link=document.createElement("a");
+      const isOriginal=version.id==="original";
+      link.href="/api/resume/versions/"+encodeURIComponent(version.id)+"/download";
+      link.textContent=isOriginal?"Original resume":new Date(version.published_at).toLocaleString();
+      item.append(link);
+      if(version.id===result.versions[0].id){
+        const current=document.createElement("strong");
+        current.textContent=" — current";
+        item.append(current);
+      }
+      list.append(item);
+    });
+    if(!result.versions.length){
+      const item=document.createElement("li");item.textContent="No published versions yet.";list.append(item);
+    }
+  }).catch(error=>{
+    list.replaceChildren();
+    const item=document.createElement("li");item.textContent=error.message;list.append(item);
+  });
+}
+async function generateDraft(){
+  const prompt=promptInput.value.trim();
+  if(prompt.length<5){setEditorStatus("Enter a more specific instruction before generating.",true);return;}
+  setEditorBusy(true);setEditorStatus("Generating a draft from the current published resume…",false);
+  try{
+    const result=await api("/api/resume/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    currentDraftId=result.draft_id;
+    previewInput.value=result.content;
+    previewInput.readOnly=true;
+    document.getElementById("editResume").textContent="Edit";
+    const clarification=document.getElementById("resumeClarification");
+    clarification.hidden=!result.needs_clarification;
+    clarification.textContent=result.needs_clarification?(result.notes||"The AI needs more factual details. Add them to your instructions and regenerate, or edit the draft before publishing."):"";
+    previewPanel.hidden=false;
+    setEditorStatus("Draft ready. Nothing is published until you confirm.",false);
+  }catch(error){setEditorStatus(error.message,true);}
+  finally{setEditorBusy(false);}
+}
+promptForm.addEventListener("submit",event=>{event.preventDefault();generateDraft();});
+document.getElementById("regenerateResume").addEventListener("click",generateDraft);
+document.getElementById("editResume").addEventListener("click",event=>{
+  previewInput.readOnly=!previewInput.readOnly;
+  event.currentTarget.textContent=previewInput.readOnly?"Edit":"Finish editing";
+  if(!previewInput.readOnly)previewInput.focus();
+});
+document.getElementById("cancelResume").addEventListener("click",async()=>{
+  if(!currentDraftId){previewPanel.hidden=true;return;}
+  setEditorBusy(true);
+  try{
+    await api("/api/resume/drafts/"+encodeURIComponent(currentDraftId),{method:"DELETE"});
+    currentDraftId=null;previewPanel.hidden=true;
+    setEditorStatus("Draft cancelled. The published resume is unchanged.",false);
+  }catch(error){setEditorStatus(error.message,true);}
+  finally{setEditorBusy(false);}
+});
+document.getElementById("publishResume").addEventListener("click",async()=>{
+  if(!currentDraftId)return;
+  if(!window.confirm("Publish this resume as the new public download? The previous version will remain in history."))return;
+  setEditorBusy(true);setEditorStatus("Publishing the confirmed PDF…",false);
+  try{
+    await api("/api/resume/drafts/"+encodeURIComponent(currentDraftId),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:previewInput.value})});
+    const result=await api("/api/resume/publish/"+encodeURIComponent(currentDraftId),{method:"POST"});
+    currentDraftId=null;previewPanel.hidden=true;
+    setEditorStatus("Resume published. The website download now serves the latest version.",false);
+    await renderVersions();
+  }catch(error){setEditorStatus(error.message+" The previous published resume remains available.",true);}
+  finally{setEditorBusy(false);}
+});
+document.getElementById("logout").addEventListener("click",async event=>{
+  event.preventDefault();
+  try{await api("/api/admin/logout",{method:"POST"});}finally{location.href="admin-login.html";}
+});
+(async function verifyAdmin(){
+  try{
+    const result=await api("/api/admin/session");
+    if(!result.authenticated){location.replace("admin-login.html");return;}
+    loadMessages();
+    renderVersions();
+  }catch(_error){location.replace("admin-login.html");}
+})();
+</script>
+</body>
+</html>

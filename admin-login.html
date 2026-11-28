@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Login | Kali Eswaran</title>
+<style>
+:root{--accent:#ff5a1f;--bg:#0b0b0d;--panel:#141417;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 20% 15%,#ff5a1f22,transparent 34%),radial-gradient(circle at 90% 90%,#a51f5922,transparent 35%),var(--bg);font-family:system-ui,sans-serif;color:#fff}
+.login{width:min(100%,390px);padding:34px;border:1px solid #ffffff20;border-radius:22px;background:#141417eF;box-shadow:0 24px 80px #0009;backdrop-filter:blur(18px)}
+.mark{color:var(--accent);font-size:12px;letter-spacing:.22em;font-weight:800}.login h1{font-size:28px;margin:10px 0 7px}.sub{color:var(--muted);font-size:13px;margin:0 0 26px}
+label{display:block;font-size:12px;color:#ddd;margin:16px 0 7px}input{width:100%;padding:14px 15px;border-radius:11px;border:1px solid #ffffff26;background:#09090b;color:white;font:inherit;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff5a1f22}
+button{width:100%;margin-top:23px;padding:14px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;font-size:14px;cursor:pointer;transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 10px 28px #ff5a1f55}
+#error{min-height:18px;color:#ff8585;font-size:12px;margin:12px 0 0}.back{display:block;margin-top:22px;text-align:center;color:#bbb;text-decoration:none;font-size:12px}.back:hover{color:white}
+</style>
+</head>
+<body>
+<main class="login">
+  <div class="mark">KALI ESWARAN · PORTFOLIO</div>
+  <h1>Admin Login</h1>
+  <p class="sub">Sign in to open the admin chat page.</p>
+  <form id="loginForm">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Login</button>
+    <p id="error" role="alert"></p>
+  </form>
+  <a class="back" href="index.html">← Back to portfolio</a>
+</main>
+<script>
+document.getElementById("loginForm").addEventListener("submit", function(event){
+  event.preventDefault();
+  const error = document.getElementById("error");
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  error.textContent = "";
+  fetch("/api/admin/login", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      username: document.getElementById("username").value.trim(),
+      password: document.getElementById("password").value
+    })
+  }).then(async response => {
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Unable to sign in.");
+    window.location.href = "admin-chat.html";
+  }).catch(reason => {
+    error.textContent = reason instanceof TypeError
+      ? "Unable to reach the FastAPI server. Start it at http://127.0.0.1:8000 and try again."
+      : (reason.message || "Unable to sign in.");
+    document.getElementById("password").value = "";
+    document.getElementById("password").focus();
+  }).finally(() => {button.disabled = false;});
+});
+</script>
+</body>
+</html>
