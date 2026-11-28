@@ -81,10 +81,18 @@ const previewInput=document.getElementById("resumePreview");
 const editorStatus=document.getElementById("resumeEditorStatus");
 const editorButtons=Array.from(document.querySelectorAll(".editor-actions button"));
 let currentDraftId=null;
+const API_BASE = "https://eshwar-portfolio-j6pr.onrender.com";
+
 function api(path, options){
-  return fetch(path,Object.assign({credentials:"same-origin"},options||{})).then(async response=>{
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.detail||"The request could not be completed.");
+  return fetch(API_BASE + path, Object.assign({
+    credentials: "include"
+  }, options || {})).then(async response => {
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || "The request could not be completed.");
+    }
+
     return result;
   });
 }
@@ -175,7 +183,7 @@ function renderVersions(){
       const item=document.createElement("li");
       const link=document.createElement("a");
       const isOriginal=version.id==="original";
-      link.href="/api/resume/versions/"+encodeURIComponent(version.id)+"/download";
+      link.href=API_BASE+"/api/resume/versions/"+encodeURIComponent(version.id)+"/download";
       link.textContent=isOriginal?"Original resume":new Date(version.published_at).toLocaleString();
       item.append(link);
       if(version.id===result.versions[0].id){
