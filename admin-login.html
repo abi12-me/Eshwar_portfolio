@@ -36,7 +36,7 @@ document.getElementById("loginForm").addEventListener("submit", function(event){
   const button = event.currentTarget.querySelector("button");
   button.disabled = true;
   error.textContent = "";
- fetch("https://YOUR-RENDER-URL.onrender.com/api/admin/login", {
+ fetch("https://eshwar-portfolio-j6pr.onrender.com/api/admin/login",  {
     method: "POST",
     credentials: "include",
     headers: {"Content-Type": "application/json"},
